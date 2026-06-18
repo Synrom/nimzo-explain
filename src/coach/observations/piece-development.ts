@@ -1,8 +1,8 @@
-import { parseSquare, Square, SquareSet } from "chessops";
+import { makeSquare, parseSquare, Square, SquareSet } from "chessops";
 
 import { LocatedPiece } from "@/types";
 import { isDevelopingMove, isUndevelopingMove, edgeFiles } from "@/utils";
-import { Observation } from "../types/assessment/observation";
+import { Observation, ObservationEntry } from "../types/assessment/observation";
 import { pieceLabel } from "../lib/labels";
 
 const knightStarts: Record<Square, Square> = {
@@ -27,7 +27,7 @@ const fianchettoBishops: Record<Square, Square> = {
 
 export const pieceDevelopment: Observation = ctx => {
     if (!ctx.move) return null;
-    const statements: string[] = [];
+    const statements: ObservationEntry[] = [];
 
     // Pawn moves that block natural development of knights
     const knightStartSquare = knightStarts[ctx.move.to];
@@ -36,9 +36,16 @@ export const pieceDevelopment: Observation = ctx => {
         && ctx.move.piece.role == "pawn"
         && knightStartSquare
         && ctx.position.board.getRole(knightStartSquare) == "knight"
-    ) statements.push(
-        "This move blocks the natural development of the knight."
-    );
+    ) statements.push({
+        type: "piece-development",
+        text: "This move blocks the natural development of the knight.",
+        details: {
+            effect: "blocks-development",
+            piece: "knight",
+            blockedSquare: makeSquare(ctx.move.to),
+            knightSquare: makeSquare(knightStartSquare)
+        }
+    });
 
     // Pawn moves that prepare a bishop for fianchetto
     const fctbSquare = fianchettoBishops[ctx.move.to];
@@ -51,10 +58,17 @@ export const pieceDevelopment: Observation = ctx => {
         && ctx.move.piece.role == "pawn"
         && fianchettoPreparations.has(ctx.move.to)
         && fianchettoBishop?.role == "bishop"
-    ) statements.push(
-        "This move prepares to fianchetto the "
-        + `${pieceLabel({ ...fianchettoBishop, square: fctbSquare! })}.`
-    );
+    ) statements.push({
+        type: "piece-development",
+        text: "This move prepares to fianchetto the "
+            + `${pieceLabel({ ...fianchettoBishop, square: fctbSquare! })}.`,
+        details: {
+            effect: "prepares-fianchetto",
+            piece: "bishop",
+            bishopSquare: makeSquare(fctbSquare!),
+            preparationSquare: makeSquare(ctx.move.to)
+        }
+    });
     
     // Moves that develop a piece
     if (isDevelopingMove(ctx.position, ctx.move)) {
@@ -71,16 +85,30 @@ export const pieceDevelopment: Observation = ctx => {
             ...ctx.move.piece, square: ctx.move.to
         };
 
-        statements.push(
-            `This move develops a ${pieceLabel(locatedPiece)}`
-            + `${edgeKnightStatement || activityStatement}.`
-        );
+        statements.push({
+            type: "piece-development",
+            text: `This move develops a ${pieceLabel(locatedPiece)}`
+                + `${edgeKnightStatement || activityStatement}.`,
+            details: {
+                effect: "develops-piece",
+                piece: ctx.move.piece.role,
+                square: makeSquare(ctx.move.to),
+                moreActive: activityStatement.length > 0,
+                edgeKnight: !!edgeKnightStatement
+            }
+        });
     }
 
     // Moves that undevelop a piece back to the backrank
-    if (isUndevelopingMove(ctx.position, ctx.move)) statements.push(
-        `This move undevelops a ${ctx.move.piece.role}.`
-    );
+    if (isUndevelopingMove(ctx.position, ctx.move)) statements.push({
+        type: "piece-development",
+        text: `This move undevelops a ${ctx.move.piece.role}.`,
+        details: {
+            effect: "undevelops-piece",
+            piece: ctx.move.piece.role,
+            square: makeSquare(ctx.move.to)
+        }
+    });
 
     return statements;
 };

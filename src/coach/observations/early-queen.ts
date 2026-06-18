@@ -1,5 +1,6 @@
 import { centralRanks, evaluateExchange } from "@/utils";
 import { Observation } from "../types/assessment/observation";
+import { makeSquare } from "chessops";
 
 export const earlyQueen: Observation = (ctx, lastCtx) => {
     if (!ctx.move || ctx.stage != "opening") return null;
@@ -18,6 +19,13 @@ export const earlyQueen: Observation = (ctx, lastCtx) => {
         );
     if (freePieceTaken) return null;
 
-    return "This move brings the queen out early, making"
-        + " it potentially susceptible to attack.";
+    return {
+        type: "queen-activity",
+        text: "This move brings the queen out early, making"
+            + " it potentially susceptible to attack.",
+        details: {
+            issue: "early-queen",
+            square: makeSquare(ctx.move.to)
+        }
+    };
 };

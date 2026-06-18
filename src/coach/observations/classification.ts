@@ -20,5 +20,12 @@ export const classification: Observation = ctx => {
     if (!ctx.move) return null;
 
     const description = CLASSIF_DESCRIPTIONS[ctx.move.classification];
-    return `This move is ${description}.`;
+    return {
+        type: "move-quality",
+        text: `This move is ${description}.`,
+        details: {
+            quality: ctx.move.classification,
+            description
+        }
+    };
 };

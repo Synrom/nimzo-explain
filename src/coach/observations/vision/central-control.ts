@@ -1,4 +1,4 @@
-import { attacks } from "chessops";
+import { attacks, makeSquare } from "chessops";
 
 import { Observation } from "@/coach";
 import { isDevelopingMove, center, flank, fianchetto } from "@/utils";
@@ -17,6 +17,8 @@ export const centralControl: Observation = ctx => {
     const seesCenter = visibleSquares
         .intersect(center(piece.color))
         .nonEmpty();
+    const controlledSquares = [...visibleSquares.intersect(center(piece.color))]
+        .map(makeSquare);
 
     // If the move does not fight for the center
     const influencesNothing = visibleSquares
@@ -39,5 +41,11 @@ export const centralControl: Observation = ctx => {
     if (piece.role == "bishop" && fianchetto().has(ctx.move.to))
         statement += " from a distance";
 
-    return `${statement}.`;
+    return {
+        type: "center-control",
+        text: `${statement}.`,
+        details: {
+            controlledSquares
+        }
+    };
 };

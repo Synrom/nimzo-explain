@@ -1,4 +1,10 @@
-import { bishopAttacks, kingAttacks, opposite, SquareSet } from "chessops";
+import {
+    bishopAttacks,
+    kingAttacks,
+    makeSquare,
+    opposite,
+    SquareSet
+} from "chessops";
 
 import { Observation } from "@/coach";
 import { center } from "@/utils";
@@ -33,5 +39,16 @@ export const pawnBreaks: Observation = ctx => {
         center(ctx.move?.piece.color).has(pawn.square)
     )) ? " in the center" : "";
 
-    return `This move is a pawn break${centralComment}.`;
+    return {
+        type: "pawn-break",
+        text: `This move is a pawn break${centralComment}.`,
+        details: {
+            central: centralComment.length > 0,
+            targets: attackedGroupedPawns.map(pawn => ({
+                piece: pawn.role,
+                color: pawn.color,
+                square: makeSquare(pawn.square)
+            }))
+        }
+    };
 };

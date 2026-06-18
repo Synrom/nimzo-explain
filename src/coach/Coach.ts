@@ -17,21 +17,50 @@ import {
 import { AssessmentNode } from "./types/assessment/node";
 import {
     ExplanationOptions,
+    MoveSummaryOptions,
     RawResponseExplanationOptions
 } from "./types/ExplanationOptions";
-import { buildSystemPrompt, buildUserPrompt } from "./lib/prompt";
+import {
+    buildMoveSummarySystemPrompt,
+    buildMoveSummaryUserPrompt,
+    buildSystemPrompt,
+    buildUserPrompt
+} from "./lib/prompt";
 import { ExplanationToken, tokenizeExplanation } from "./lib/explanation";
 import { DEFAULT_OBSERVATIONS } from "./observations";
+
+const DEFAULT_ENGINE_LINES = 4;
 
 export class Coach {
     engine: Engine;
     llm: OpenAI;
 
     constructor(opts: CoachOptions) {
+        if (!opts.engine) throw new Error(
+            "no engine provided; use Coach.create() to spawn Stockfish"
+            + " automatically, or pass an engine."
+        );
+
         this.engine = opts.engine;
         this.llm = new OpenAI(opts.llm);
 
-        this.engine.setOption("MultiPV", 2);
+        this.engine.setOption("MultiPV", DEFAULT_ENGINE_LINES);
+    }
+
+    /**
+     * Create a coach, spawning Stockfish as the engine when one is not
+     * provided. Stockfish is expected on the system PATH unless a custom
+     * command is given via `opts.stockfish.command`.
+     */
+    static async create(opts: CoachOptions = {}) {
+        if (opts.engine) return new Coach(opts);
+
+        // Imported dynamically so browser consumers of the coach never
+        // load the Node child process engine unless they ask for it.
+        const { StockfishEngine } = await import("@/engine/StockfishEngine");
+        const engine = await StockfishEngine.create(opts.stockfish);
+
+        return new Coach({ ...opts, engine });
     }
 
     /**
@@ -59,7 +88,8 @@ export class Coach {
 
         // Generate a last context if a cache is not provided
         if (!opts.move) return contexts;
-        const lastPosition = beforeMove(opts.position, opts.move);
+        const lastPosition = opts.lastPosition
+            || beforeMove(opts.position, opts.move);
         
         contexts.last ??= (await this.getAssessmentContext({
             evaluations: opts.evaluations,
@@ -72,13 +102,23 @@ export class Coach {
         if (!lastEvaluation || !evaluation)
             throw new Error("engine produced invalid or no lines.");
 
+        const fromRank = Math.floor(opts.move.from / 8);
+        const toRank = Math.floor(opts.move.to / 8);
+        const isCastling = opts.move.piece.role === "king"
+            && fromRank === toRank
+            && Math.abs(opts.move.to - opts.move.from) > 1;
+
+        const movedPieceSquare = isCastling
+            ? opts.move.from + 2 * (opts.move.to > opts.move.from ? 1 : -1)
+            : opts.move.to;
+
         contexts.current.move = {
             ...opts.move,
             lastPosition: lastPosition,
             lastAttackMoves: getAttackMoves(
                 lastPosition, opts.move.from
             ),
-            attackMoves: getAttackMoves(opts.position, opts.move.to),
+            attackMoves: getAttackMoves(opts.position, movedPieceSquare),
             classification: classify({
                 position: lastPosition,
                 move: opts.move,
@@ -210,5 +250,50 @@ export class Coach {
             ? explanation
             : tokenizeExplanation(explanation)
         ) as Result;
+    }
+
+    /**
+     * Given a move assessment, generate a short focused explanation for UI
+     * display. Unlike `createExplanation`, this asks the model to choose the
+     * most important bullet point instead of combining every observation.
+     */
+    async createMoveSummary(
+        node: AssessmentNode,
+        opts: MoveSummaryOptions
+    ) {
+        if (!node.context.move)
+            throw new Error("cannot summarize an assessment without a move.");
+
+        const log = (msg: string) => opts.logs && console.log(msg);
+        const startTime = performance.now();
+
+        log([
+            "generating focused move summary",
+            `\tposition: ${makeFen(node.context.position.toSetup())}`,
+            `\tmodel: ${opts.model}`
+        ].join("\n"));
+
+        const completion = await this.llm.chat.completions.create({
+            model: opts.model,
+            messages: [{
+                role: "system",
+                content: buildMoveSummarySystemPrompt(opts)
+            }, {
+                role: "user",
+                content: buildMoveSummaryUserPrompt(node)
+            }],
+            temperature: opts.temperature ?? 0.4
+        });
+
+        const summary = completion.choices[0]?.message.content?.trim() || "";
+        if (!summary) {
+            log("failed to generate focused move summary");
+            throw new Error("failed to generate focused move summary.");
+        }
+
+        const elapsed = (performance.now() - startTime) / 1000;
+        log(`successfully generated focused move summary (${elapsed.toFixed(3)}s)`);
+
+        return summary;
     }
 }

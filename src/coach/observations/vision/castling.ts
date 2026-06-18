@@ -1,4 +1,4 @@
-import { Chess, opposite, Square } from "chessops";
+import { Chess, makeSquare, opposite, Square } from "chessops";
 
 import { Observation } from "@/coach";
 
@@ -22,6 +22,14 @@ export const castling: Observation = ctx => {
     const castling = canCastle(positionCopy, king);
 
     return (!beforeCastling && castling)
-        ? `This move allows ${positionCopy.turn} to castle on the next move.`
+        ? {
+            type: "castling-availability",
+            text: `This move allows ${positionCopy.turn} to castle on the next move.`,
+            details: {
+                color: positionCopy.turn,
+                kingSquare: makeSquare(king),
+                available: true
+            }
+        }
         : null;
 };

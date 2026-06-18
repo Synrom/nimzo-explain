@@ -9,7 +9,7 @@ export default defineConfig({
                 index: "./src/index.ts",
                 
                 engine: "./src/engine/index.ts",
-                nodeEngine: "./src/engine/ProcessEngine.ts",
+                nodeEngine: "./src/engine/node.ts",
                 
                 coach: "./src/coach/index.ts",
                 classify: "./src/classify/index.ts",

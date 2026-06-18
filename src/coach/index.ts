@@ -3,6 +3,7 @@ export * from "./Coach";
 export * from "./types/CoachOptions";
 export type {
     ExplanationOptions,
+    MoveSummaryOptions,
     PromptOptions,
     PromptPerson
 } from "./types/ExplanationOptions";
@@ -15,5 +16,6 @@ export * from "./lib/assessment-node";
 export * from "./lib/labels";
 export * from "./lib/prompt";
 export * from "./lib/explanation";
+export * from "./lib/visualizers";
 
 export * from "./observations/index";

@@ -1,4 +1,5 @@
 import { AssessmentContext, AssessmentMoveContext } from "./context";
+import { ObservationEntry } from "./observation";
 
 /** A position in the tree of positions explored by an assessment. */
 export interface AssessmentNode {
@@ -13,7 +14,7 @@ export interface AssessmentNode {
      */
     isSource: boolean;
     /** The results from executed observations. */
-    statements: string[];
+    statements: ObservationEntry[];
     /** The context produced to run observations on this position. */
     context: AssessmentContext;
 }

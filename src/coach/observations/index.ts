@@ -13,6 +13,9 @@ import { undefendedCaptures } from "./undefended-captures";
 import { gameStages } from "./game-stages";
 import { pieceDevelopment } from "./piece-development";
 import { earlyQueen } from "./early-queen";
+import { prevention } from "./prevention";
+import { surprise } from "./surprise";
+import { plan } from "./plan";
 
 export const DEFAULT_OBSERVATIONS: Observation[] = [
     // Vision
@@ -29,5 +32,8 @@ export const DEFAULT_OBSERVATIONS: Observation[] = [
     undefendedCaptures,
     gameStages,
     pieceDevelopment,
-    earlyQueen
+    earlyQueen,
+    prevention,
+    surprise,
+    plan
 ];

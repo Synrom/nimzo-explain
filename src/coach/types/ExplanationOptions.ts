@@ -38,3 +38,8 @@ export interface ExplanationOptions extends PromptOptions {
 export interface RawResponseExplanationOptions extends ExplanationOptions {
     rawResponse: true;
 }
+
+export interface MoveSummaryOptions extends Omit<ExplanationOptions, "rawResponse"> {
+    /** Maximum number of words requested from the model. Defaults to 35. */
+    maxWords?: number;
+}

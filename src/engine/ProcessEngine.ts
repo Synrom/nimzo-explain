@@ -10,7 +10,7 @@ import { UCICommand } from "./types/uci";
 export class ProcessEngine extends Engine {
     protected process;
 
-    private constructor(command: string) {
+    protected constructor(command: string) {
         super();
         this.process = spawn(command);
     }

@@ -9,6 +9,12 @@ export interface AssessmentOptions {
     position: Chess;
     /** The move that was just played in `position`. */
     move?: ContextualMove;
+    /**
+     * The position before `move` was played. When omitted, the
+     * coach computes it by undoing the move — which is unreliable
+     * for castling.
+     */
+    lastPosition?: Chess;
     /** A list of observations to execute on each explored position. */
     observations?: Observation[];
     /** Options for engine analysis. */

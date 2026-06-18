@@ -54,6 +54,29 @@ export function beforeMove(
 ) {
     const copy = position.clone();
 
+    const fromRank = Math.floor(move.from / 8);
+    const toRank = Math.floor(move.to / 8);
+
+    if (
+        move.piece.role === "king"
+        && fromRank === toRank
+        && Math.abs(move.to - move.from) > 1
+    ) {
+        const direction = move.to > move.from ? 1 : -1;
+        const kingActual = (move.from + 2 * direction) as number;
+        const rookActual = (move.from + 1 * direction) as number;
+
+        const king = copy.board.take(kingActual);
+        if (king) copy.board.set(move.from, king);
+
+        const rook = copy.board.take(rookActual);
+        if (rook) copy.board.set(move.to, rook);
+
+        copy.turn = opposite(copy.turn);
+
+        return copy;
+    }
+
     const movedPiece = copy.board.take(move.to);
     if (!movedPiece) return position;
 
